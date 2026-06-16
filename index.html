@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zeterx PHP Orchestrator Control Panel</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .mono { font-family: 'Fira Code', monospace; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <div id="alert-banner" class="hidden fixed top-4 right-4 left-4 md:left-auto md:w-96 z-50 p-4 rounded-lg shadow-xl border transition-all duration-300">
+        <p id="alert-message" class="text-sm font-medium"></p>
+    </div>
+
+    <div id="auth-screen" class="flex-1 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 max-w-md w-full shadow-2xl">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-400 mb-3 border border-emerald-500/20">
+                    <span class="text-xl font-bold mono">&lt;/&gt;</span>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">Zeterx Cloud Platform</h1>
+                <p class="text-slate-400 text-sm mt-1">Deploy 50GB PHP containers instantly</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
+                    <input type="email" id="login-email" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Password</label>
+                    <input type="password" id="login-password" required class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold py-3 rounded-xl transition-all shadow-lg shadow-emerald-500/10">Sign In</button>
+                <p class="text-center text-sm text-slate-400 mt-4">Don't have an account? <button type="button" onclick="toggleAuthView(false)" class="text-emerald-400 hover:underline">Create one</button></p>
+            </form>
+
+            <form id="register-form" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Username</label>
+                    <input type="text" id="reg-username" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Email Address</label>
+                    <input type="email" id="reg-email" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Password</label>
+                    <input type="password" id="reg-password" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors">
+                </div>
+                <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold py-3 rounded-xl transition-all shadow-lg shadow-emerald-500/10">Create Account</button>
+                <p class="text-center text-sm text-slate-400 mt-4">Already configured? <button type="button" onclick="toggleAuthView(true)" class="text-emerald-400 hover:underline">Log in</button></p>
+            </form>
+        </div>
+    </div>
+
+    <div id="dashboard-screen" class="hidden flex-1 flex flex-col md:flex-row">
+        <aside class="w-full md:w-64 bg-slate-900 border-b md:border-b-0 md:border-r border-slate-800 p-6 flex flex-col justify-between">
+            <div>
+                <div class="flex items-center gap-3 mb-8">
+                    <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-slate-950 font-bold mono text-sm">&lt;&gt;</div>
+                    <span class="font-bold tracking-tight text-lg">Zeterx Panel</span>
+                </div>
+                <div class="space-y-1">
+                    <div class="px-4 py-2.5 rounded-lg bg-slate-800 text-emerald-400 font-medium flex items-center gap-3 cursor-pointer">
+                        <span>🌐</span> Environments
+                    </div>
+                </div>
+            </div>
+            <div class="pt-6 border-t border-slate-800 mt-6 md:mt-0">
+                <div class="flex items-center gap-3 mb-4 px-2">
+                    <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center font-bold text-slate-300 uppercase" id="user-avatar">U</div>
+                    <div class="overflow-hidden">
+                        <p class="text-sm font-semibold truncate" id="user-display-name">Developer</p>
+                        <p class="text-xs text-slate-500 truncate">Hugging Face Cluster</p>
+                    </div>
+                </div>
+                <button onclick="handleLogout()" class="w-full text-left px-4 py-2 rounded-lg text-sm font-medium text-slate-400 hover:bg-slate-800 hover:text-rose-400 transition-colors">
+                    🚪 Disconnect Session
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-6 md:p-10 max-w-6xl mx-auto w-full space-y-8 overflow-y-auto">
+            <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Active Deployments</p>
+                    <p class="text-3xl font-bold mt-2 text-emerald-400" id="stat-count">0</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Storage Provisioned</p>
+                    <p class="text-3xl font-bold mt-2" id="stat-storage">0 GB</p>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 p-6 rounded-2xl">
+                    <p class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Global Database Cluster</p>
+                    <p class="text-3xl font-bold mt-2 text-blue-400">MariaDB/MySQL</p>
+                </div>
+            </section>
+
+            <section class="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
+                <h2 class="text-lg font-bold mb-2">Deploy a New PHP Node</h2>
+                <p class="text-slate-400 text-sm mb-4">Every slug creates an completely isolated environment with 50GB storage limit, Apache/Nginx web router, PHP runtimes, and local MySQL databases.</p>
+                <form id="deploy-form" class="flex flex-col sm:flex-row gap-4">
+                    <div class="flex-1 relative">
+                        <input type="text" id="deploy-slug" required placeholder="my-awesome-php-app" class="w-full bg-slate-950 border border-slate-800 rounded-xl pl-4 pr-32 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:border-emerald-500 transition-colors mono">
+                        <span class="absolute right-4 top-3.5 text-xs text-slate-600 font-semibold uppercase tracking-wider">.hf.space</span>
+                    </div>
+                    <button type="submit" id="deploy-btn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-6 py-3 rounded-xl transition-all flex items-center justify-center min-w-[140px]">
+                        Deploy Node
+                    </button>
+                </form>
+            </section>
+
+            <section class="space-y-4">
+                <h2 class="text-lg font-bold">Your Active Infrastructure</h2>
+                <div id="empty-state" class="text-center py-12 bg-slate-900/50 border border-dashed border-slate-800 rounded-2xl">
+                    <p class="text-slate-500">No active PHP containers found. Use the deployment engine above to provision assets.</p>
+                </div>
+                <div id="sites-list" class="grid grid-cols-1 gap-4"></div>
+            </section>
+        </main>
+    </div>
+
+    <div id="file-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative space-y-6">
+            <button onclick="closeFileManager()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-100 text-xl font-bold">&times;</button>
+            <div>
+                <h3 class="text-lg font-bold">Remote Workspace Pipeline</h3>
+                <p class="text-slate-400 text-sm mt-1">Direct deployment into: <span id="modal-active-slug" class="text-emerald-400 font-semibold mono"></span></p>
+            </div>
+            <div class="border border-dashed border-slate-800 rounded-xl p-8 text-center bg-slate-950/50 space-y-4">
+                <input type="file" id="file-picker" accept=".php,.html,.js,.css" class="hidden" onchange="processFileUpload()">
+                <button onclick="document.getElementById('file-picker').click()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-4 py-2.5 rounded-xl font-medium transition-colors text-sm">
+                    Select PHP / Target File
+                </button>
+                <p class="text-xs text-slate-500">Converts files on-the-fly to secure Base64 streaming payloads for direct Hugging Face Git injection.</p>
+            </div>
+            <div id="upload-status-box" class="hidden p-4 rounded-xl text-sm bg-slate-950 border border-slate-800">
+                <p id="upload-status-text" class="text-slate-400"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = "https://Emalawi19-php-hosting-orchestrator.hf.space";
+        let state = {
+            token: localStorage.getItem('token') || null,
+            user: JSON.parse(localStorage.getItem('user')) || null,
+            activeSlug: null
+        };
+
+        // --- Core Startup Evaluation ---
+        document.addEventListener("DOMContentLoaded", () => {
+            evaluateState();
+            
+            // Wire up event processing listeners
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('register-form').addEventListener('submit', handleRegister);
+            document.getElementById('deploy-form').addEventListener('submit', handleDeployment);
+        });
+
+        function evaluateState() {
+            if (state.token) {
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('dashboard-screen').classList.remove('hidden');
+                document.getElementById('user-display-name').innerText = state.user.username;
+                document.getElementById('user-avatar').innerText = state.user.username.charAt(0);
+                loadMockedOrStoredInfrastructure(); // Loads layout state
+            } else {
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('dashboard-screen').classList.add('hidden');
+            }
+        }
+
+        function showAlert(msg, isSuccess = true) {
+            const banner = document.getElementById('alert-banner');
+            const txt = document.getElementById('alert-message');
+            txt.innerText = msg;
+            
+            if(isSuccess) {
+                banner.className = "fixed top-4 right-4 z-50 p-4 rounded-xl shadow-xl border bg-slate-900 border-emerald-500/30 text-emerald-400 md:w-96";
+            } else {
+                banner.className = "fixed top-4 right-4 z-50 p-4 rounded-xl shadow-xl border bg-slate-900 border-rose-500/30 text-rose-400 md:w-96";
+            }
+            banner.classList.remove('hidden');
+            setTimeout(() => banner.classList.add('hidden'), 5000);
+        }
+
+        function toggleAuthView(showLogin) {
+            document.getElementById('login-form').classList.toggle('hidden', !showLogin);
+            document.getElementById('register-form').classList.toggle('hidden', showLogin);
+        }
+
+        // --- API Execution Channels ---
+        async function handleRegister(e) {
+            e.preventDefault();
+            const username = document.getElementById('reg-username').value;
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, email, password })
+                });
+                const data = await res.json();
+                if(!res.ok) throw new Error(data.error || "Registration validation mismatch.");
+                
+                showAlert("Account configured successfully! Authenticating...");
+                toggleAuthView(true);
+            } catch(err) {
+                showAlert(err.message, false);
+            }
+        }
+
+        async function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+
+            try {
+                const res = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if(!res.ok) throw new Error(data.error || "Invalid configuration parameters.");
+
+                localStorage.setItem('token', data.token);
+                localStorage.setItem('user', JSON.stringify(data.user));
+                state.token = data.token;
+                state.user = data.user;
+                
+                showAlert("Authentication handshake cleared.");
+                evaluateState();
+            } catch(err) {
+                showAlert(err.message, false);
+            }
+        }
+
+        function handleLogout() {
+            localStorage.clear();
+            state.token = null;
+            state.user = null;
+            evaluateState();
+            showAlert("Session tokens dropped.");
+        }
+
+        async function handleDeployment(e) {
+            e.preventDefault();
+            const slugInput = document.getElementById('deploy-slug');
+            const btn = document.getElementById('deploy-btn');
+            const site_slug = slugInput.value.trim().toLowerCase();
+
+            btn.disabled = true;
+            btn.innerText = "Cloning 50GB Worker...";
+            showAlert("Contacting cluster coordinator. This will instantiate a new environment setup...");
+
+            try {
+                const res = await fetch(`${API_BASE}/api/deploy`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${state.token}`
+                    },
+                    body: JSON.stringify({ site_slug })
+                });
+                const data = await res.json();
+                if(!res.ok) throw new Error(data.error || "Deployment parameters rejected.");
+
+                showAlert("Space deployment complete! Container initialization starting.", true);
+                slugInput.value = "";
+                appendSiteToUI(data.site_slug, data.live_url, data.manage_url);
+            } catch(err) {
+                showAlert(err.message, false);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Deploy Node";
+            }
+        }
+
+        // --- UI Inventory Management Renderers ---
+        function loadMockedOrStoredInfrastructure() {
+            // Clears initialization configurations state array layout placeholders
+            document.getElementById('sites-list').innerHTML = "";
+            document.getElementById('empty-state').classList.remove('hidden');
+            document.getElementById('stat-count').innerText = "0";
+            document.getElementById('stat-storage').innerText = "0 GB";
+        }
+
+        function appendSiteToUI(slug, liveUrl, manageUrl) {
+            document.getElementById('empty-state').classList.add('hidden');
+            const container = document.getElementById('sites-list');
+            
+            const card = document.createElement('div');
+            card.className = "bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4";
+            card.innerHTML = `
+                <div class="space-y-1">
+                    <h3 class="font-bold text-base mono text-emerald-400">${slug}</h3>
+                    <div class="flex flex-col sm:flex-row gap-2 sm:gap-4 text-xs text-slate-400">
+                        <a href="${liveUrl}" target="_blank" class="hover:text-slate-100 flex items-center gap-1">🔗 Live Site</a>
+                        <a href="${manageUrl}" target="_blank" class="hover:text-slate-100 flex items-center gap-1">🛠️ Space Config</a>
+                    </div>
+                </div>
+                <button onclick="openFileManager('${slug}')" class="w-full md:w-auto bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm px-4 py-2.5 rounded-xl font-medium transition-colors">
+                    Upload Code (.php)
+                </button>
+            `;
+            container.appendChild(card);
+            
+            // Dynamically increment calculations for client visuals metrics
+            const currentCount = parseInt(document.getElementById('stat-count').innerText) + 1;
+            document.getElementById('stat-count').innerText = currentCount;
+            document.getElementById('stat-storage').innerText = `${currentCount * 50} GB`;
+        }
+
+        // --- File Direct Upload Pipeline Logic ---
+        function openFileManager(slug) {
+            state.activeSlug = slug;
+            document.getElementById('modal-active-slug').innerText = `${slug}.hf.space`;
+            document.getElementById('file-modal').classList.remove('hidden');
+            document.getElementById('upload-status-box').classList.add('hidden');
+        }
+
+        function closeFileManager() {
+            document.getElementById('file-modal').classList.add('hidden');
+            state.activeSlug = null;
+        }
+
+        function processFileUpload() {
+            const filePicker = document.getElementById('file-picker');
+            const statusBox = document.getElementById('upload-status-box');
+            const statusText = document.getElementById('upload-status-text');
+
+            if (!filePicker.files.length) return;
+            const targetFile = filePicker.files[0];
+
+            statusBox.classList.remove('hidden');
+            statusText.className = "text-amber-400 font-medium";
+            statusText.innerText = `Streaming and computing binary data for: ${targetFile.name}...`;
+
+            const reader = new FileReader();
+            reader.readAsDataURL(targetFile);
+            reader.onload = async () => {
+                // Strip metadata prefix from dataURL string to yield raw base64 contents
+                const rawBase64 = reader.result.split(',')[1];
+
+                try {
+                    const res = await fetch(`${API_BASE}/api/upload`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${state.token}`
+                        },
+                        body: JSON.stringify({
+                            site_slug: state.activeSlug,
+                            filename: targetFile.name,
+                            fileContentBase64: rawBase64
+                        })
+                    });
+                    const data = await res.json();
+                    if(!res.ok) throw new Error(data.error || "Incompatible file system reject sequence.");
+
+                    statusText.className = "text-emerald-400 font-medium";
+                    statusText.innerHTML = `Success! File pushed directly to production routing node.<br><a href="${data.live_link}" target="_blank" class="underline block mt-1 text-xs">Open ${targetFile.name} Live</a>`;
+                    showAlert(`File tracking updated.`);
+                } catch (err) {
+                    statusText.className = "text-rose-400 font-medium";
+                    statusText.innerText = `Upload processing failure: ${err.message}`;
+                    showAlert(err.message, false);
+                }
+            };
+        }
+    </script>
+</body>
+</html>
